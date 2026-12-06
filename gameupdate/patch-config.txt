@@ -3,5 +3,5 @@
 forge=github
 host=github.com
 username=AmanaRichaa
-repo=Groping-Fantasy-Syndrome
+repo=Groping-Fantasy-Syndromee
 branch=main
