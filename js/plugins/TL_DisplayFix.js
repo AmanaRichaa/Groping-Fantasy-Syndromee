@@ -740,10 +740,17 @@
             }
             TLF.stats.dTextFits++;
         };
+        // a picture slot reused for an ordinary image must drop the squeeze of its former text picture
+        const _loadBitmap = Sprite_Picture.prototype.loadBitmap;
+        Sprite_Picture.prototype.loadBitmap = function() {
+            this._tlScaleX = 1;
+            this._tlLimit = undefined;
+            _loadBitmap.apply(this, arguments);
+        };
         const _updateScale = Sprite_Picture.prototype.updateScale;
         Sprite_Picture.prototype.updateScale = function() {
             _updateScale.apply(this, arguments);
-            if (this._tlScaleX && this._tlScaleX !== 1) this.scale.x *= this._tlScaleX;
+            if (this.dTextInfo && this._tlScaleX && this._tlScaleX !== 1) this.scale.x *= this._tlScaleX;
         };
         // the neighbour set can change after a picture was built: re-check a few times per second
         const _spUpdate = Sprite_Picture.prototype.update;
