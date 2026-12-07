@@ -674,9 +674,11 @@
                 } catch (e) {
                     res = null;
                 }
-                c[key] = res === null ? null : res <= 8 ? "plate" : left + (bx0 + res) * sx;
+                c[key] = res;
             }
-            return c[key];
+            // the bitmap is shared by every picture of the same file: cache bitmap columns, never screen x
+            const col = c[key];
+            return col === null ? null : col <= 8 ? "plate" : left + (bx0 + col) * sx;
         };
         const dTextLimit = function(sprite) {
             const pic = sprite.picture();
@@ -705,6 +707,10 @@
             }
             return Math.max(1, limit) / Math.max(0.01, sx);
         };
+        // a template without letters once its codes are removed (counters: \V[n] + padding) is not
+        // translated text: it keeps the game's own layout and is never fitted
+        const translatedText = info => /[A-Za-z]/.test(String((info && info.value) || "")
+            .replace(/[\\\x1b](?:[A-Za-z]+(?:\[[^\]]*\])?|[\s\S])/g, ""));
         const insertSize = (text, size) => {
             const m = /^((?:\x1b[A-Z]+\[[^\]]*\])*)/i.exec(text);
             const lead = m ? m[1] : "";
@@ -714,7 +720,7 @@
         Sprite_Picture.prototype.makeDynamicBitmap = function() {
             this._tlScaleX = 1;
             _mdb.apply(this, arguments);
-            if (!P.dTextFit || !this.bitmap) return;
+            if (!P.dTextFit || !this.bitmap || !translatedText(this.dTextInfo)) return;
             const pic = this.picture();
             const limit = dTextLimit(this);
             this._tlLimit = limit;
@@ -756,7 +762,8 @@
         const _spUpdate = Sprite_Picture.prototype.update;
         Sprite_Picture.prototype.update = function() {
             _spUpdate.apply(this, arguments);
-            if (P.dTextFit && this.dTextInfo && this.bitmap && Graphics.frameCount % 15 === 0 && this.picture()) {
+            if (P.dTextFit && this.dTextInfo && this.bitmap && Graphics.frameCount % 15 === 0 && this.picture() &&
+                translatedText(this.dTextInfo)) {
                 const limit = dTextLimit(this);
                 if (limit !== this._tlLimit && (this.bitmap.width * (this._tlScaleX || 1) > limit || (this._tlScaleX || 1) < 1)) {
                     this.makeDynamicBitmap();
